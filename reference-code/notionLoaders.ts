@@ -42,7 +42,11 @@ import {
   hasNotionToken,
 } from "./notionClient.ts";
 import { cacheNotionImage } from "./notionImageCache.ts";
-import { translateCached } from "./deeplTranslationCache.ts";
+import {
+  translateCached,
+  type TranslateCachedOptions,
+  type TranslationCategory,
+} from "./translationCache.ts";
 import {
   EVENT_TRANSLATABLE_FIELDS,
   isPublishableEvent,
@@ -366,27 +370,23 @@ export function mapImageSlot(page: PageObjectResponse): Record<string, unknown> 
 }
 
 /**
- * Traduce a ingles (via DeepL, cacheado) los campos de `raw` listados en
- * `fields` que sean string no vacio. Devuelve solo los campos efectivamente
- * traducidos — se guarda como `raw.en` para la version /en/* del sitio, sin
- * tocar los campos originales en espanol (fuente unica sigue siendo Notion).
+ * Busca en el almacen de traducciones (solo lectura, ver translationCache.ts)
+ * los campos de `raw` listados en `fields` que sean string no vacio. Se
+ * guarda como `raw.en` para la version /en/* del sitio, sin tocar los campos
+ * originales en espanol (fuente unica sigue siendo Notion). Un faltante
+ * devuelve el espanol y queda anotado como pendiente.
  */
 export async function translateFields(
   raw: Record<string, unknown>,
-  fields: string[],
-  logger: LoaderContext["logger"] | { warn: (message: string) => void },
+  fields: readonly string[],
+  category: TranslationCategory,
+  options: TranslateCachedOptions = {},
 ): Promise<Record<string, string>> {
-  // Un cache-hit es solo una lectura de disco; solo las llamadas reales a la
-  // API de DeepL necesitan serializarse, y eso ya lo hace la cola
-  // modulo-level de deeplTranslationCache.ts sin importar cuantos campos
-  // pidan traduccion al mismo tiempo. Recorrer los campos en serie aqui solo
-  // frenaba el caso cache-hit (la mayoria de un build ya cacheado) sin
-  // ninguna ganancia de rate-limit.
   const entries = await Promise.all(
     fields.map(async (field) => {
       const value = raw[field];
       if (typeof value !== "string" || !value) return null;
-      return [field, await translateCached(value, "EN-US", logger)] as const;
+      return [field, await translateCached(value, category, options)] as const;
     }),
   );
   return Object.fromEntries(entries.filter((entry): entry is readonly [string, string] => entry !== null));
@@ -404,13 +404,13 @@ function createDataSourceLoader(
   // de guardarse, para que el HTML de produccion nunca dependa de una firma
   // que puede expirar entre un build y la siguiente visita.
   imageFields: string[] = [],
-  // Campos de texto que se traducen a ingles (DeepL, cacheado) y se guardan
-  // en `raw.en`, para la version /en/* del sitio. Prosa simple unicamente —
+  // Campos de texto que se leen traducidos del almacen y se guardan en
+  // `raw.en`, para la version /en/* del sitio. Prosa simple unicamente —
   // el singleton `siteCopy` (home S1-S8) NO pasa por aqui: su markdown tiene
   // estructura que depende de matches literales en espanol (ver
   // src/pages/index.astro), asi que su traduccion ocurre a nivel de hoja
   // (strings ya parseados), no sobre el markdown crudo pre-parseo.
-  translatableFields: string[] = [],
+  translation?: { fields: readonly string[]; category: TranslationCategory },
 ): Loader {
   return {
     name,
@@ -433,10 +433,7 @@ function createDataSourceLoader(
       // fetchBlockChildren (dentro de mapFn) y cacheNotionImage son I/O de red
       // independientes por ficha: procesarlas 100% secuencial es la causa
       // directa de los 90-115s de build con ~29 fichas. Concurrencia acotada
-      // (no ilimitada, para no saturar la API de Notion) recorta ese tiempo
-      // sin tocar la traduccion DeepL, que ya se serializa sola via la cola
-      // modulo-level de deeplTranslationCache.ts (enqueue) sin importar cuantas
-      // llamadas concurrentes le lleguen.
+      // (no ilimitada, para no saturar la API de Notion) recorta ese tiempo.
       await mapWithConcurrency(pages, LOADER_CONCURRENCY, async (page) => {
         const raw = await mapFn(page);
         const id = idFn(page, raw);
@@ -455,8 +452,11 @@ function createDataSourceLoader(
             raw[field] = cached.filter((url): url is string => Boolean(url));
           }
         }
-        if (translatableFields.length > 0) {
-          raw.en = await translateFields(raw, translatableFields, logger);
+        // Solo contenido publicado: una ficha draft o una metrica no
+        // buildable nunca se renderiza, asi que no se pide (ni se anota como
+        // pendiente) su traduccion.
+        if (translation && raw.draft !== true && raw.buildable !== false) {
+          raw.en = await translateFields(raw, translation.fields, translation.category);
         }
         const data = await parseData({ id, data: raw });
         store.set({ id, data });
@@ -476,6 +476,7 @@ export const CASE_TRANSLATABLE_FIELDS = [
   "cardHeadline",
   "cardContext",
   "objective",
+  "role",
   "resultsAndActions",
   "anchorMetric",
   "body",
@@ -497,7 +498,7 @@ export const casesLoader: Loader = createDataSourceLoader(
   mapCase,
   (page) => page.id,
   ["banner", "logo", "evidenceMedia"],
-  [...CASE_TRANSLATABLE_FIELDS],
+  { fields: CASE_TRANSLATABLE_FIELDS, category: "case" },
 );
 
 /** Coleccion `metrics`: id = slug (kebab-case, llave primaria de facto). */
@@ -507,7 +508,7 @@ export const metricsLoader: Loader = createDataSourceLoader(
   mapMetric,
   (_page, data) => String(data.slug ?? ""),
   [],
-  [...METRIC_TRANSLATABLE_FIELDS],
+  { fields: METRIC_TRANSLATABLE_FIELDS, category: "metric" },
 );
 
 /** Coleccion `testimonials`: id = page.id de Notion. Solo recomendaciones de red profesional. */
@@ -517,7 +518,7 @@ export const testimonialsLoader: Loader = createDataSourceLoader(
   mapTestimonial,
   (page) => page.id,
   ["photo"],
-  [...TESTIMONIAL_TRANSLATABLE_FIELDS],
+  { fields: TESTIMONIAL_TRANSLATABLE_FIELDS, category: "testimonial" },
 );
 
 /** Coleccion `imageSlots`: id = Slot (title, llave tecnica unica del contrato). */
@@ -558,7 +559,7 @@ export const eventsLoader: Loader = {
     for (const page of pages) {
       const raw = mapEvent(page, nameById);
       if (!isPublishableEvent(raw, getSelect(page, "Publicación"), readScope(page), today)) continue;
-      raw.en = await translateFields(raw, [...EVENT_TRANSLATABLE_FIELDS], logger);
+      raw.en = await translateFields(raw, EVENT_TRANSLATABLE_FIELDS, "event");
       const data = await parseData({ id: page.id, data: raw });
       store.set({ id: page.id, data });
       published += 1;

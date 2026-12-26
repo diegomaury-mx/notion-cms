@@ -115,11 +115,10 @@ const cases = defineCollection({
       reflection: z.string().default(''),
       // draft = NOT (Estado publicación == "Publicado" AND Publicable == true)
       draft: z.boolean().default(true),
-      // Traduccion automatica a ingles (DeepL, cacheada en build, ver
-      // notionLoaders.ts translateFields) de los campos de prosa. Solo trae
-      // las claves que efectivamente se tradujeron — sin DEEPL_API_KEY
-      // configurado, viene vacio y la pagina /en/portfolio/[slug] cae al
-      // campo en espanol como fallback (ver [slug].astro).
+      // Traduccion a ingles de los campos de prosa, leida del almacen
+      // versionado src/i18n/translations/ (ver translationCache.ts). Un
+      // texto sin traducir viene en espanol hasta que Claude Code lo
+      // traduzca en local (src/i18n/TRANSLATING.md).
       en: translatableEnSchema(CASE_TRANSLATABLE_FIELDS),
     })
     .superRefine((data, ctx) => {
@@ -181,7 +180,7 @@ const metrics = defineCollection({
     relatedCase: z.array(z.string()).default([]),
     // buildable = Estado == "Vigente" AND Publicabilidad IN [Pública, A solicitud]
     buildable: z.boolean(),
-    // Traduccion automatica a ingles (DeepL, cacheada), ver `en` en `cases`
+    // Traduccion a ingles del almacen versionado, ver `en` en `cases`
     // arriba. Nota: el gate de verify-metrics.cjs NO valida esta version —
     // riesgo aceptado explicitamente (decision 2026-08-17), no reintroducir
     // sin decision aparte.

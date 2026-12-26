@@ -1,10 +1,10 @@
 {
   "_comment": "GENERADO por newlandingpage/tools/sync-notion-cms.mjs. No editar reference-code/* a mano.",
   "sourceRepo": "diegomaury-mx/newlandingpage",
-  "sourceCommit": "d50aa04",
-  "sourceCommitFull": "d50aa04e86e08ad93ba60a1ee62f65ca33c38058",
-  "sourceCommitDate": "2026-11-25",
-  "generatedAt": "2026-11-26",
+  "sourceCommit": "a51e22e",
+  "sourceCommitFull": "a51e22e913ad42fcd0bfb859d99ef64d25b3c3af",
+  "sourceCommitDate": "2026-12-26",
+  "generatedAt": "2026-12-26",
   "files": [
     {
       "dst": "reference-code/notionClient.ts",
@@ -14,12 +14,12 @@
     {
       "dst": "reference-code/notionLoaders.ts",
       "src": "src/services/notionLoaders.ts",
-      "sha256": "f91cb0e5ee457a366bb22998cc8b1ab52f89a751779471a0a5aea3bf02f2824a"
+      "sha256": "84925f664f7230df70893f24d5c911a79bf997e432032e452eaefd93ef27a0d4"
     },
     {
       "dst": "reference-code/content.config.ts",
       "src": "src/content.config.ts",
-      "sha256": "d023fb5e16547bf43bad620d92485fae575163ac2f411a46ac5f98122aef155b"
+      "sha256": "e6dc537b885817e80b6c4127afc0c632a37b26d455a1f4b97d14e56eb6d245ed"
     },
     {
       "dst": "reference-code/notionImageCache.ts",
@@ -27,9 +27,9 @@
       "sha256": "2be333d03b116f792938f0c0597152a740525c5736b77f941220341d7a64113a"
     },
     {
-      "dst": "reference-code/deeplTranslationCache.ts",
-      "src": "src/services/deeplTranslationCache.ts",
-      "sha256": "e1690012a2cf926d8d2025ac6a8d2dde672fddccf2d7790541b8ad681d429f89"
+      "dst": "reference-code/translationCache.ts",
+      "src": "src/services/translationCache.ts",
+      "sha256": "6f84c74007cbaf9b264145ff6e93afdc49012c6775c53b56a4691022b8fb3f31"
     },
     {
       "dst": "reference-code/env.ts",
@@ -45,7 +45,7 @@
   "worker": {
     "file": "reference-code/notion-deploy-relay.worker.js",
     "note": "Snapshot de Cloudflare (workers_get_worker_code). No vive en git; se refresca a mano, fuera de este script.",
-    "sha256": "6ffc769d05223504e7630076b81cec2418abcd145e3d49605d7d7422781b0a8e"
+    "sha256": "165803236a4fce93889603c0088616b2706a8efacb0978cc8a9f37e2762b39a9"
   },
   "automation": {
     "githubAction": "pendiente / opcional — no implementado en esta iteracion"
