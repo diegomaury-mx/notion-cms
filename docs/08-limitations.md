@@ -33,12 +33,10 @@ Pendiente o aceptado:
 | Ítem | Detalle |
 |---|---|
 | **`script-src 'unsafe-inline'`** | El sitio es estático, así que no hay nonce por request. Cubre los loaders de analítica y scripts `is:inline`. Riesgo bajo: el contenido de Notion siempre se escapa antes de llegar al HTML. |
-| **Comparación de firma no constante** | El Worker compara la firma HMAC con `!==` en vez de una comparación de tiempo constante. Riesgo práctico bajo a través de la red. |
 
 ## Riesgos aceptados (no relitigar sin decisión del dueño)
 
 - **`verify-metrics.cjs` no valida la versión EN.** Una cifra puede publicarse en `/en/*` con su calificador traducido sin verificación programática (`i18n save` solo comprueba cifras). Decisión 2026-08-17.
 - **`ai_block` de Notion rompe el build** sin gate preventivo. La mitigación es operativa (convertir el bloque a texto), no de código.
-- **Doble instancia de Zod** (v4 de Astro, v3 directa en `notionEvents.ts`). Se acota con un `@ts-expect-error` en `content.config.ts`; los consumidores tipan con `EventData`.
 - **`docencia.astro` tiene contenido editorial hardcodeado.** Es el único caso fuera del CMS y no tiene ruta EN.
 - **Taxonomías de eventos en español también en `/en/events`.** Es una decisión editorial.

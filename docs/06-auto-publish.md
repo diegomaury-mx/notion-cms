@@ -8,7 +8,7 @@ Todo el contenido se resuelve en build (ver [01](01-architecture.md)). Un cambio
 
 ## La solución
 
-Un Cloudflare Worker, **`notion-deploy-relay`**, desplegado en la cuenta `Diegoraul.maury@gmail.com's Account`, en `https://notion-deploy-relay.diegoraul-maury.workers.dev`.
+Un Cloudflare Worker, **`notion-deploy-relay`**, desplegado en la cuenta de Cloudflare del autor, en `https://notion-deploy-relay.diegoraul-maury.workers.dev`.
 
 ```mermaid
 sequenceDiagram
@@ -44,14 +44,14 @@ sequenceDiagram
 2. Si el body trae `verification_token` (handshake inicial de Notion): lo guarda en KV y responde 200. Sin firma todavía.
 3. Si no hay header `X-Notion-Signature`: 400.
 4. Si `NOTION_WEBHOOK_SECRET` no está configurado: 503.
-5. Calcula `HMAC-SHA256(secret, rawBody)` con `crypto.subtle` y compara `"sha256=" + hex` contra el header. No coincide → 401.
+5. Exige que el header tenga la forma `sha256=<64 hex>` y lo verifica contra `HMAC-SHA256(secret, rawBody)` con `crypto.subtle.verify`, que compara en tiempo constante. Formato inválido o firma que no coincide → 401.
 6. Firma válida → `fetch(DEPLOY_HOOK_URL, { method: "POST" })` → 200.
 
 **Una sola llamada al Deploy Hook por request.** No hay loop ni doble llamada (confirmado en el código).
 
 ## Suscripción de Notion
 
-La suscripción de webhooks de Notion es **por integración**. Hoy dispara rebuild con cambios en SSOT casos, CMS Imágenes, Copy Oficial, Testimonios y la base de eventos (esta con debounce, abajo). `Métricas oficiales` **no** dispara: sus cambios entran en el siguiente rebuild por otra causa, y el espejo `metrics.json` requiere sincronizarse y hacer push aparte.
+La suscripción de webhooks de Notion es **por integración**. Hoy dispara rebuild con cambios en SSOT casos, CMS Imágenes, Copy Oficial, Testimonios y la base de eventos (esta con debounce, abajo). Si `Métricas oficiales` dispara rebuild: **Sin verificar** (depende de la suscripción en Notion, no del código del Worker). Lo que sí aplica: editar una métrica en Notion no actualiza `metrics.json`; hay que sincronizarlo y hacer push.
 
 ### Debounce de la base de eventos
 

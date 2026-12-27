@@ -196,7 +196,7 @@ function run(argv, raizOverride) {
       }
     }
   }
-  const textFiles = ['llms.txt', 'llms-full.txt'].filter((f) => fs.existsSync(path.join(raiz, f)));
+  const textFiles = ['llms.txt', 'llms-full.txt'].filter((f) => fs.existsSync(path.join(publicDir, f)));
 
   const errors = [];
   const warnings = [];
@@ -207,7 +207,7 @@ function run(argv, raizOverride) {
       warnings.push(...r.warnings);
     }
     for (const rel of textFiles) {
-      const r = verifyText(fs.readFileSync(path.join(raiz, rel), 'utf8'), rel, data.metrics);
+      const r = verifyText(fs.readFileSync(path.join(publicDir, rel), 'utf8'), rel, data.metrics);
       errors.push(...r.errors);
       warnings.push(...r.warnings);
     }
