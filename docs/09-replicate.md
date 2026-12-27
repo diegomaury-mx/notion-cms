@@ -53,7 +53,7 @@ npm i @notionhq/client sharp
 | `notionLoaders.ts` | `createDataSourceLoader()` (fábrica), loader de singleton, `translateFields()` | los `map*` de cada fuente |
 | `content.config.ts` | patrón de schema Zod + `superRefine` + `translatableEnSchema` | tus campos |
 | `notionImageCache.ts` | descarga + WebP + allowlist de hosts | carpeta de destino si quieres |
-| `deeplTranslationCache.ts` | traducción con cache por hash + cola + backoff | solo si tu sitio es bilingüe |
+| `translationCache.ts` | lectura de traducciones de un almacén versionado por hash | solo si tu sitio es bilingüe |
 
 ## 4. Un loader por fuente
 
@@ -107,12 +107,12 @@ Las URLs de archivos de Notion son firmas S3 que **expiran en ~1h**. Lista cada 
 
 ## 6. Traducción (opcional)
 
-Solo si el sitio es bilingüe. `DEEPL_API_KEY` (plan Free: 500k caracteres/mes). **Versiona el cache de traducciones**: sin eso, un día de pruebas agota la cuota. Nunca uses `tag_handling: "xml"`. Si el copy se parsea por texto literal, traduce **después** de parsear, string por string. Detalle: [04](04-translation-pipeline.md).
+Solo si el sitio es bilingüe. Guarda las traducciones en un almacén versionado en git (un `.txt` por hash del texto original) y deja que el build solo lo lea: así no hay cuota que agotar ni retraducciones en cada deploy. Si el copy se parsea por texto literal, traduce **después** de parsear, string por string. Detalle: [04](04-translation-pipeline.md).
 
 ## 7. Hosting en Cloudflare Pages
 
 1. Crea el proyecto de Pages conectado al repo (Git integration), con el comando `npm run build` y la salida `dist`.
-2. Agrega los secrets `NOTION_TOKEN` (y `DEEPL_API_KEY`). **Se configuran por separado para production y preview.**
+2. Agrega el secret `NOTION_TOKEN`. **Se configuran por separado para production y preview.**
 3. Crea un **Deploy Hook** (Settings → Builds → Deploy hooks) y guarda su URL.
 4. Configura el dominio propio.
 5. Agrega headers de seguridad en `public/_headers`, que es su **única fuente**. No uses Transform Rules de la zona para lo mismo:

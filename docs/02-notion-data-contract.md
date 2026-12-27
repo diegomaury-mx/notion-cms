@@ -45,7 +45,7 @@ Mapeo verificado contra `reference-code/notionLoaders.ts` y `reference-code/cont
 | `resultHeadline` | primer `heading_1` del cuerpo — el resultado narrado como afirmación |
 | `hasVerifiedEvidence` | `true` si alguna fila de la tabla bajo `## Evidencia` del cuerpo contiene `✔` |
 | `draft` | `!(publicationStatus === "Publicado" && publishable)` — **la regla de publicación** |
-| `en` | traducciones DeepL de `CASE_TRANSLATABLE_FIELDS` (title, resultHeadline, cardHeadline, cardContext, objective, resultsAndActions, anchorMetric, body, reflection) |
+| `en` | traducciones del almacén versionado para `CASE_TRANSLATABLE_FIELDS` (title, resultHeadline, cardHeadline, cardContext, objective, role, resultsAndActions, anchorMetric, body, reflection) |
 
 ### Guardrail (`superRefine` en `content.config.ts`)
 
@@ -86,7 +86,7 @@ Una ficha `Soporte` puede publicarse sin métrica ancla; eso no es un bloqueo.
 | Campo | Cómo se calcula |
 |---|---|
 | `buildable` | `status === "Vigente" && (publicability === "Pública" \|\| publicability === "A solicitud")` |
-| `en` | traducciones DeepL de `METRIC_TRANSLATABLE_FIELDS` (metric, canonicalClaim, mandatoryQualifier, usageNote) |
+| `en` | traducciones del almacén versionado para `METRIC_TRANSLATABLE_FIELDS` (metric, canonicalClaim, mandatoryQualifier, usageNote) |
 
 **Tres grados de evidencia** (declarados en el copy, nunca disfrazados):
 
@@ -94,7 +94,7 @@ Una ficha `Soporte` puede publicarse sin métrica ancla; eso no es un bloqueo.
 - **`own`** — registros propios o estimación con metodología declarada.
 - **`belief`** — creencia informada del autor, sin registro ni metodología formal; se declara así en el copy mismo. Reservado para cifras de apoyo, nunca para la métrica ancla de una ficha Insignia.
 
-**Riesgo aceptado:** `verify-metrics.cjs` **no valida la versión EN**. Una cifra puede publicarse en `/en/*` con su `mandatoryQualifier` traducido por DeepL sin verificación programática de que la traducción preservó el calificador. Decisión explícita del 2026-08-17.
+**Riesgo aceptado:** `verify-metrics.cjs` **no valida la versión EN**. Una cifra puede publicarse en `/en/*` con su `mandatoryQualifier` traducido sin verificación programática de que la traducción preservó el calificador (`npm run i18n save` solo comprueba que las cifras coincidan). Decisión explícita del 2026-08-17.
 
 ---
 
@@ -158,7 +158,7 @@ Schema Zod mínimo: `{ title: z.string(), markdown: z.string() }`. El loader tra
 | `Categorías` | multi_select | `categories` | Temas (máx. 3); chips + filtro |
 | `Conceptos` | multi_select | `concepts` | puede venir vacío |
 | `Organizador` | rich_text | `organizer` | — |
-| `Resumen` | rich_text | `summary` | `cleanSummary()` aplana viñetas/saltos de línea; único campo traducido a EN (`en.summary`, DeepL, fallback ES) |
+| `Resumen` | rich_text | `summary` | `cleanSummary()` aplana viñetas/saltos de línea; único campo traducido a EN (`en.summary`, almacén versionado, fallback ES) |
 | `Enlace Oficial` | url | `officialUrl` | obligatorio; CTA "Ver evento" |
 | `Evento principal` | relation (self) | `parentName` | el código la busca, pero la relación ya no existe en la base: "Parte de …" no se muestra |
 | `Status de Ticket` | select | `ticketStatus` | `ticketLabel()`: "Gratuito" solo si el valor exacto; cualquier otro → "Consultar en el enlace" |

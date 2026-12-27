@@ -68,5 +68,5 @@ Es deliberado: nunca se publica un sitio vacío. En dev sin token, la colección
 
 ## Lo que estos gates NO cubren
 
-- La versión **EN** de las métricas: `verify-metrics.cjs` no valida que la traducción DeepL del `mandatoryQualifier` preservó el calificador. Riesgo aceptado (2026-08-17).
+- La versión **EN** de las métricas: `verify-metrics.cjs` no valida que la traducción del `mandatoryQualifier` preservó el calificador (`i18n save` solo comprueba cifras). Riesgo aceptado (2026-08-17).
 - Un bloque nativo `ai_block` de Notion en el body de cualquier ficha rompe **todos** los rebuilds con `Block type ai_block is not supported via the API for your bot type`. No hay gate que lo prevenga; ver [07 · Runbook](07-runbook.md).

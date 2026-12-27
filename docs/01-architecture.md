@@ -32,7 +32,7 @@ flowchart TB
 
   subgraph SIDE["Servicios de build"]
     IMG["notionImageCache.ts<br/>fetch → sharp → WebP → public/cms-media/notion/"]
-    DPL["deeplTranslationCache.ts<br/>DeepL → cache .txt por hash → raw.en"]
+    DPL["translationCache.ts<br/>almacén .txt por hash (solo lectura) → raw.en"]
   end
 
   subgraph VAL["content.config.ts"]
@@ -80,7 +80,7 @@ Todos los loaders de data source se construyen con la misma fábrica, `createDat
 4. **`mapWithConcurrency(pages, 6, …)`** — procesa hasta 6 fichas en paralelo. Cada ficha:
    - `mapFn(page)` — extrae propiedades con los helpers de `notionClient.ts`; para `cases`, además `fetchBlockChildren(page.id)` + `blocksToMarkdown()` para el cuerpo.
    - por cada campo en `imageFields` (`banner`, `logo`, `evidenceMedia`, `imageUrl`): `cacheNotionImage(url, key)` reemplaza la URL de Notion por una ruta local.
-   - si hay `translatableFields`: `translateFields(raw, fields)` llena `raw.en` con las traducciones DeepL cacheadas.
+   - si hay `translatableFields`: `translateFields(raw, fields)` llena `raw.en` con las traducciones del almacén versionado `src/i18n/translations/`; un texto sin traducción cae a español y queda anotado como pendiente.
    - `parseData({ id, data: raw })` — **aplica el schema Zod**; un dato inválido lanza y detiene el build.
    - `store.set({ id, data })`.
 
@@ -102,7 +102,6 @@ El precio es la **latencia de publicación**: un cambio en Notion no se ve hasta
 | Secreto | Dónde vive | Para qué |
 |---|---|---|
 | `NOTION_TOKEN` | secret de Cloudflare Pages (`production` **y** `preview` por separado) + `.env` local + secret de GitHub para CI | integración de solo lectura de Notion |
-| `DEEPL_API_KEY` | secret de Cloudflare Pages + `.env` local | traducción ES→EN en build (opcional: sin ella, `/en` cae a español) |
 | `NOTION_WEBHOOK_SECRET` | secret del Worker | validar la firma HMAC del webhook de Notion |
 | `DEPLOY_HOOK_URL` | secret del Worker | Deploy Hook de Cloudflare Pages que dispara el rebuild |
 

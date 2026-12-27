@@ -29,7 +29,7 @@ flowchart LR
   subgraph Build["astro build (Cloudflare Pages CI)"]
     L[Content Layer loaders<br/>notionLoaders.ts]
     IC[Cache de imágenes<br/>notionImageCache.ts → WebP]
-    T[Cache de traducción<br/>deeplTranslationCache.ts → EN]
+    T[Almacén de traducciones<br/>translationCache.ts → EN, solo lectura]
     Z[Validación Zod + guardrails<br/>content.config.ts]
     G[Gate de métricas<br/>verify-metrics.cjs]
   end
@@ -57,7 +57,7 @@ flowchart LR
 | 01 | [Arquitectura](docs/01-architecture.md) | Flujo de datos completo, componentes, por qué build-time y no runtime |
 | 02 | [Contrato de datos Notion → Astro](docs/02-notion-data-contract.md) | Las 6 fuentes, mapeo propiedad→schema, reglas de publicación |
 | 03 | [Pipeline de imágenes](docs/03-image-pipeline.md) | URLs S3 que expiran, descarga + recompresión WebP, versionado en git |
-| 04 | [Pipeline de traducción](docs/04-translation-pipeline.md) | DeepL en build, cache por hash, cola de rate-limit, degradación |
+| 04 | [Pipeline de traducción](docs/04-translation-pipeline.md) | Almacén versionado por hash, build de solo lectura, traducción en local con Claude Code |
 | 05 | [Gates de build](docs/05-build-gates.md) | Guardrail Insignia (`superRefine`), gate `Publicable`, verificador de métricas |
 | 06 | [Auto-publicación](docs/06-auto-publish.md) | El Worker `notion-deploy-relay`, webhook de Notion, Deploy Hook, HMAC |
 | 07 | [Runbook](docs/07-runbook.md) | Fallos conocidos y cómo diagnosticarlos |
@@ -74,7 +74,7 @@ En [`reference-code/`](reference-code/) están los archivos reales del pipeline,
 | `notionLoaders.ts` | Loaders de Astro Content Layer: mapean Notion → shape de colección |
 | `content.config.ts` | Schemas Zod de las colecciones + guardrails de publicación |
 | `notionImageCache.ts` | Descarga y recomprime imágenes de Notion en build |
-| `deeplTranslationCache.ts` | Traduce y cachea prosa para la versión `/en/*` |
+| `translationCache.ts` | Lee del almacén versionado la traducción EN de cada texto; si falta, sirve español y la anota como pendiente |
 | `env.ts` | Lectura unificada de variables de entorno |
 | `verify-metrics.cjs` | Verificador bloqueante del SSOT de métricas |
 | `notion-deploy-relay.worker.js` | Cloudflare Worker de auto-publicación (vive fuera de `newlandingpage`) |
@@ -84,7 +84,7 @@ En [`reference-code/`](reference-code/) están los archivos reales del pipeline,
 - **Astro 7** (`output: 'static'`), Content Layer API con `loader:` personalizados
 - **@notionhq/client 5** — API de Notion, integración de solo lectura
 - **sharp** — recompresión de imágenes a WebP en build
-- **DeepL API** (plan Free) — traducción ES→EN en build
+- **Claude Code** — traducción ES→EN en local, guardada en un almacén versionado (sin API de traducción en el build)
 - **Zod** (vía `astro:content`) — validación de contenido, fallo en frío
 - **Cloudflare Pages** — hosting + CI (build en cada push a `master`)
 - **Cloudflare Workers + KV** — relay de webhooks Notion → Deploy Hook
@@ -94,5 +94,5 @@ En [`reference-code/`](reference-code/) están los archivos reales del pipeline,
 - **Todo el contenido se resuelve en build, nada en runtime.** El sitio servido es HTML plano; Notion no se consulta cuando un visitante entra. Consecuencia: un cambio en Notion necesita un rebuild (de ahí el Worker).
 - **El build falla en frío ante contenido no verificable.** Una ficha Insignia publicada sin métrica ancla + evidencia rompe el build; el sitio anterior sigue vivo. Nunca se publica una cifra a medias.
 - **Las URLs de archivos de Notion nunca llegan al HTML.** Son firmas S3 que expiran en ~1h; se descargan y se sirven como asset propio.
-- **La traducción degrada con gracia.** Sin `DEEPL_API_KEY`, `/en/*` se sirve en español en vez de romper.
+- **La traducción degrada con gracia.** Un texto sin traducción en el almacén se sirve en español en `/en/*` y queda anotado como pendiente; el build nunca rompe por eso.
 - **Doble gate de publicación:** `Estado publicación = Publicado` **y** checkbox `Publicable`. Ver [05](docs/05-build-gates.md).

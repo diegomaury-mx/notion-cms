@@ -30,7 +30,7 @@ El secret expiró o falta. `NOTION_TOKEN` se configura por separado para `previe
 
 ## "El check 'Cloudflare Pages' de un PR falla pero `master` despliega bien"
 
-Los secrets de Cloudflare Pages son independientes por entorno. El `NOTION_TOKEN` (o `DEEPL_API_KEY`) de `preview` puede estar vacío mientras `production` está sano.
+Los secrets de Cloudflare Pages son independientes por entorno. El `NOTION_TOKEN` de `preview` puede estar vacío mientras `production` está sano.
 
 **Antes de bloquear el merge:** `GET /accounts/{accountId}/pages/projects/newlandingpage/deployments?env=production` — si production está construyendo bien el mismo commit del HEAD anterior, el fallo es del entorno preview, no del código del PR, y el merge es seguro.
 
@@ -40,9 +40,9 @@ Casi siempre: una URL cruda de S3 de Notion llegó al HTML en vez de la ruta cac
 
 ## "El sitio EN se ve en español"
 
-1. **`DEEPL_API_KEY` faltante** en Cloudflare Pages → traducción se omite con warning, degradación esperada.
-2. **Cuota agotada.** `GET https://api-free.deepl.com/v2/usage` (gratis de consultar). Si es `500000/500000`, esperar el reset mensual o subir a plan de pago. Todo texto nuevo degrada a español hasta entonces.
-3. El cache de traducción (`public/cms-media/notion/translations/`) debe estar versionado en git. Si alguien lo volvió a gitignorar, cada deploy retraduce todo. → [04](04-translation-pipeline.md).
+1. **Texto nuevo sin traducir.** Es lo esperado entre una edición en Notion y el siguiente ciclo de traducción. `npm run build` + `npm run i18n pending` lista los textos que faltan; se traducen y se guardan con `npm run i18n save`.
+2. **Traducción sin commitear.** El build de Cloudflare solo ve lo que está en git: revisar que los `.txt` nuevos de `src/i18n/translations/` estén en el push.
+3. **Prune tras un build incompleto.** `prune` se niega a correr en ese caso; si alguien borró traducciones a mano, se recuperan del historial de git. → [04](04-translation-pipeline.md).
 
 ## "Una sección del home desapareció después de editar el copy"
 
