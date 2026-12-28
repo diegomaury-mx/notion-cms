@@ -37,7 +37,7 @@ const EXTENSION_BY_CONTENT_TYPE: Record<string, string> = {
 // Las URLs de imagen siempre vienen de la respuesta de la API de Notion (S3
 // firmado o notion-static), nunca de input de usuario final — pero como
 // trust model es single-editor, un allowlist de esquema/host es defensa en
-// profundidad barata contra SSRF (ver TECHNICAL_DEBT.md, Seguridad #5).
+// profundidad barata contra SSRF.
 const ALLOWED_IMAGE_HOST_SUFFIXES = [".amazonaws.com", ".notion-static.com", ".notion.so"];
 
 export function isAllowedImageUrl(url: string): boolean {

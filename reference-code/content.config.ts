@@ -1,8 +1,9 @@
 /**
  * Astro Content Collections — Schema Definitions
  *
- * `cases`, `metrics`, `siteCopy` e `imageSlots` son las 4 colecciones del CMS
- * de Notion (Diego CMS): cargan datos en build vía Content Layer API
+ * Las 7 colecciones vienen del CMS de Notion (Diego CMS): `cases`, `metrics`,
+ * `siteCopy`, `reservaCopy` (sin consumidor), `imageSlots`, `testimonials` y
+ * `events`. Cargan datos en build vía Content Layer API
  * (`loader:`), validadas contra el contrato real en
  * `docs/platform/notion-astro-contract.md`.
  *
@@ -38,7 +39,7 @@ function translatableEnSchema(fields: readonly string[]) {
 // `z.string().url()` acepta cualquier esquema valido de WHATWG URL, incluido
 // `javascript:` — el mapper de notionLoaders.ts ya filtra a https?:// en la
 // practica, pero el schema no lo exigia. Restringe explicitamente el esquema
-// como defensa en profundidad (ver TECHNICAL_DEBT.md, Seguridad #3).
+// como defensa en profundidad.
 const httpUrl = z.string().url().refine((value) => /^https?:\/\//i.test(value), {
   message: 'La URL debe usar esquema http:// o https://',
 });
@@ -57,8 +58,7 @@ const cases = defineCollection({
       // Propiedad "Titular de tarjeta" (agregada 2026-08-16): override manual
       // del titulo mostrado, con prioridad sobre resultHeadline. Vacio hasta
       // que Diego migre una ficha; el fallback resultHeadline||title sigue
-      // vigente para no romper nada retroactivamente (ver cardTitle() en
-      // portfolio.astro, displayTitle en [slug].astro y llms.txt.ts).
+      // vigente para no romper nada retroactivamente (ver utils/caseTitle.ts).
       cardHeadline: z.string().default(''),
       // 12/27 fichas reales no tienen Organización y 11/27 no tienen Tipo
       // (fichas Draft/Archivo aún sin curar) — opcionales para no bloquear
@@ -97,7 +97,7 @@ const cases = defineCollection({
       editions: z.array(z.string()).default([]),
       year: z.string().optional(),
       // Orden manual de los casos Insignia en /portfolio (agregado 2026-08-16,
-      // rediseño narrativo): los 4 casos Insignia usan el mismo tratamiento
+      // rediseño narrativo): los casos Insignia usan el mismo tratamiento
       // visual (sin "featured"), asi que el orden ya no lo decide el codigo
       // (antes: "primero con evidencia verificada") sino Diego, via esta
       // propiedad numerica en Notion. Sin valor = va al final (ver fallback

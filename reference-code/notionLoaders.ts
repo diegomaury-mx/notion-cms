@@ -1,8 +1,8 @@
 /**
- * Loaders de Astro Content Layer para las 3 fuentes CMS de Notion (Diego CMS).
+ * Loaders de Astro Content Layer para las fuentes CMS de Notion (Diego CMS).
  *
  * Cada loader corre en build (server-side): jala las paginas via notionClient,
- * mapea propiedades al shape del schema Zod (definido en src/content/config.ts) y
+ * mapea propiedades al shape del schema Zod (definido en src/content.config.ts) y
  * las guarda en el store de Astro. parseData() aplica el schema de la coleccion;
  * un dato invalido lanza y detiene el build (fallo seguro, contrato transversal).
  *
@@ -93,6 +93,48 @@ function plain(richText: RichTextItemResponse[]): string {
   return richText.map((item) => item.plain_text).join("");
 }
 
+// Una mencion o enlace a otra pagina del workspace llega como "/<id>" o con
+// estos hosts: apunta a contenido privado, asi que se publica solo su texto.
+const NOTION_INTERNAL_HOSTS = new Set(["app.notion.com", "notion.so", "www.notion.so"]);
+
+/** URL publicable de un fragmento de rich text, lista para `[texto](url)`; null si no debe enlazarse. */
+function publicHref(href: string | null): string | null {
+  if (!href || !URL.canParse(href)) return null;
+  const { protocol, hostname } = new URL(href);
+  if (protocol === "mailto:" || protocol === "tel:") return href;
+  if (protocol !== "https:" && protocol !== "http:") return null;
+  if (NOTION_INTERNAL_HOSTS.has(hostname)) return null;
+  // Parentesis y "|" romperian el link o la celda de tabla en renderMarkdown.
+  return href.replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/\|/g, "%7C");
+}
+
+/** Como `plain`, pero conserva los hipervinculos como `[texto](url)`. */
+function plainWithLinks(richText: RichTextItemResponse[]): string {
+  const runs: { text: string; href: string | null }[] = [];
+  for (const item of richText) {
+    const href = publicHref(item.href);
+    const last = runs[runs.length - 1];
+    // Notion parte un mismo enlace en varios fragmentos si cambia el formato.
+    if (last && last.href === href) {
+      runs[runs.length - 1] = { text: last.text + item.plain_text, href };
+    } else {
+      runs.push({ text: item.plain_text, href });
+    }
+  }
+  return runs
+    .map(({ text, href }) => {
+      const label = text.trim();
+      if (!href || !label || /[[\]\n]/.test(label)) return text;
+      return text.replace(label, () => `[${label}](${href})`);
+    })
+    .join("");
+}
+
+interface BlocksToMarkdownOptions {
+  /** Conserva hipervinculos del rich text. Solo para fichas: los parsers de siteCopy esperan texto plano. */
+  links?: boolean;
+}
+
 /** Escapa `|` para que el texto de una celda no rompa una fila de tabla Markdown. */
 function escapeTableCell(text: string): string {
   return text.replace(/\|/g, "\\|").replace(/\n/g, " ");
@@ -122,7 +164,11 @@ function appendListItem(lines: string[], marker: RegExp, line: string): void {
  * con un indice manual en vez de un for..of: sin esto, las tablas de
  * Resultados y Evidencia (✔/✖ por afirmacion) se perderian en silencio.
  */
-export function blocksToMarkdown(blocks: BlockObjectResponse[]): string {
+export function blocksToMarkdown(
+  blocks: BlockObjectResponse[],
+  { links = false }: BlocksToMarkdownOptions = {},
+): string {
+  const inline = links ? plainWithLinks : plain;
   const lines: string[] = [];
   let i = 0;
   while (i < blocks.length) {
@@ -132,7 +178,7 @@ export function blocksToMarkdown(blocks: BlockObjectResponse[]): string {
       i += 1;
       while (i < blocks.length && blocks[i].type === "table_row") {
         const row = blocks[i] as Extract<BlockObjectResponse, { type: "table_row" }>;
-        rows.push(row.table_row.cells.map((cell) => escapeTableCell(plain(cell))));
+        rows.push(row.table_row.cells.map((cell) => escapeTableCell(inline(cell))));
         i += 1;
       }
       if (rows.length > 0) {
@@ -157,7 +203,10 @@ export function blocksToMarkdown(blocks: BlockObjectResponse[]): string {
     // siguiente; al volver a separar por "\n\n" el heading siguiente queda
     // con un "\n" al inicio y deja de matchear SECTION_HEADING (^# ...), lo
     // que borra esa seccion completa (paso con S8 el 2026-08-03).
-    const text = plain(blockRichText(block)).trim();
+    // Encabezados y codigo van siempre planos: de los primeros salen ids,
+    // navegacion y titulos.
+    const isPlainBlock = block.type.startsWith("heading_") || block.type === "code";
+    const text = (isPlainBlock ? plain : inline)(blockRichText(block)).trim();
     switch (block.type) {
       case "heading_1":
         lines.push(`# ${text}`);
@@ -169,7 +218,7 @@ export function blocksToMarkdown(blocks: BlockObjectResponse[]): string {
         lines.push(`### ${text}`);
         break;
       case "bulleted_list_item":
-        appendListItem(lines, /^- (?!\[)/, `- ${text}`);
+        appendListItem(lines, /^- (?!\[ \] )/, `- ${text}`);
         break;
       case "numbered_list_item":
         appendListItem(lines, /^\d+\.\s/, `1. ${text}`);
@@ -283,7 +332,7 @@ async function mapCase(page: PageObjectResponse): Promise<Record<string, unknown
     insigniaOrder: getNumber(page, "Orden Insignia"),
     banner: getFileUrls(page, "banner")[0],
     logo: getFileUrls(page, "logo")[0],
-    body: blocksToMarkdown(blocks),
+    body: blocksToMarkdown(blocks, { links: true }),
     reflection: getRichText(page, "Reflexión"),
     // draft = NOT (Publicado AND Publicable) — contrato, regla de publicacion.
     draft: !(publicationStatus === "Publicado" && publishable),

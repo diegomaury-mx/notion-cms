@@ -1,30 +1,30 @@
 {
   "_comment": "GENERADO por newlandingpage/tools/sync-notion-cms.mjs. No editar reference-code/* a mano.",
   "sourceRepo": "diegomaury-mx/newlandingpage",
-  "sourceCommit": "9d989b5",
-  "sourceCommitFull": "9d989b592cc786bdd7c52b3d96c4d9115a548422",
-  "sourceCommitDate": "2026-12-26",
-  "generatedAt": "2026-12-27",
+  "sourceCommit": "a698a93",
+  "sourceCommitFull": "a698a93c59d96dccf868d34cac98de18352ebcc5",
+  "sourceCommitDate": "2026-12-27",
+  "generatedAt": "2026-12-28",
   "files": [
     {
       "dst": "reference-code/notionClient.ts",
       "src": "src/services/notionClient.ts",
-      "sha256": "ef4970896b90952d30a2c8c1d44057835c68b0c578e717d708850ff5a5caf5e8"
+      "sha256": "facc88c00650487311ad636179bdeb83b30264acdaa569d9d6a053ecc3ec599c"
     },
     {
       "dst": "reference-code/notionLoaders.ts",
       "src": "src/services/notionLoaders.ts",
-      "sha256": "84925f664f7230df70893f24d5c911a79bf997e432032e452eaefd93ef27a0d4"
+      "sha256": "682d33e7dd1bcc202d3950356fe4d1f921be7c19068c3bced168025b1cb291bf"
     },
     {
       "dst": "reference-code/content.config.ts",
       "src": "src/content.config.ts",
-      "sha256": "a088a44374f4e1b05173429a7bf65a5bcf5e60291e97b9b500c8ca7eb768f447"
+      "sha256": "95a0ebccd14d37b9f57c4e444dd3d50ca92ab5b82e369abd479a263fb1351740"
     },
     {
       "dst": "reference-code/notionImageCache.ts",
       "src": "src/services/notionImageCache.ts",
-      "sha256": "2be333d03b116f792938f0c0597152a740525c5736b77f941220341d7a64113a"
+      "sha256": "8fbb60fd1bb9e855b55c882cdc7b3cdeee0274e044d280697d1caf74bccdbfb2"
     },
     {
       "dst": "reference-code/translationCache.ts",

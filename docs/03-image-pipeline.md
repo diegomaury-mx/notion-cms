@@ -6,7 +6,7 @@ Fuente: `reference-code/notionImageCache.ts`.
 
 La API de Notion devuelve las imágenes de archivos subidos como **URLs firmadas de S3**: `https://prod-files-secure.s3.…?X-Amz-Expires=3600&…`. Esa firma expira en ~1 hora.
 
-Cloudflare Pages solo reconstruye el sitio **en cada push** (no hay rebuild diario). Si el HTML generado apuntara a la URL firmada, la firma expiraría antes de la siguiente visita y **la imagen se rompería en producción** aunque el sitio siguiera vivo. Pasó de verdad; también fue la causa de un LCP de 15.6s cuando las imágenes se servían a tamaño completo.
+El sitio se reconstruye con cada push, con los cambios en Notion y una vez al día ([06](06-auto-publish.md)), pero pasan horas entre un build y otro. Si el HTML generado apuntara a la URL firmada, la firma expiraría antes de la siguiente visita y **la imagen se rompería en producción** aunque el sitio siguiera vivo. Pasó de verdad; también fue la causa de un LCP de 15.6s cuando las imágenes se servían a tamaño completo.
 
 ## La solución
 

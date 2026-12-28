@@ -13,7 +13,7 @@ Guía de diagnóstico para cuando algo del CMS no se comporta. Ordenado por frec
 ## "Cambié algo en Notion y no se reconstruyó nada"
 
 1. **Versión de API de la integración de Notion.** Settings & members → Connections → la integración → API version. Debe estar en `2026-03-11` con todos los eventos habilitados. Con una versión vieja, los cambios en propiedades tipo archivo (reemplazar imagen) no emiten evento. → [06](06-auto-publish.md).
-2. **¿La fuente está compartida con la integración?** Si un cambio en `Métricas oficiales` dispara rebuild: **Sin verificar**. Editar una métrica en Notion no actualiza el espejo `metrics.json`: hay que sincronizarlo y hacer push.
+2. **¿La fuente está compartida con la integración?** Si un cambio en `Métricas oficiales` dispara rebuild: **Sin verificar**. El siguiente build por cualquier causa sí la publica. El espejo `metrics.json` se sincroniza aparte, a mano.
 3. **¿Es la base de eventos?** Sus cambios esperan al cron `*/5` (debounce). Si `events_rebuild_pending` sigue en KV horas después, el cron no está disparando: ver [06](06-auto-publish.md#debounce-de-la-base-de-eventos).
 4. **Logs del Worker.** `mcp__plugin_cloudflare_cloudflare-observability__query_worker_observability` sobre `notion-deploy-relay`, o el dashboard de Cloudflare. Buscar `Notion event received:` y `Deploy hook triggered, status: 200`.
 5. **Firma HMAC.** Un 401 en los logs = `NOTION_WEBHOOK_SECRET` del Worker no coincide con el secreto de la suscripción de Notion.
@@ -26,7 +26,7 @@ Un bloque nativo `ai_block` de Notion (la herramienta "Ask AI" / redacción con 
 
 ## "El build falla con `NOTION_TOKEN requerido`"
 
-El secret expiró o falta. `NOTION_TOKEN` se configura por separado para `preview` y `production` en Cloudflare Pages. Diego administra la integración; hay que regenerar el token y actualizar los secrets (Cloudflare Pages + `.env` local + secret de GitHub para CI).
+El secret expiró o falta. `NOTION_TOKEN` se configura por separado para `preview` y `production` en Cloudflare Pages. Diego administra la integración; hay que regenerar el token y actualizar los secrets (Cloudflare Pages en ambos entornos + `.env` local).
 
 ## "El check 'Cloudflare Pages' de un PR falla pero `master` despliega bien"
 

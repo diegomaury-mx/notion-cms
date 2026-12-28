@@ -51,7 +51,7 @@ sequenceDiagram
 
 ## Suscripción de Notion
 
-La suscripción de webhooks de Notion es **por integración**. Hoy dispara rebuild con cambios en SSOT casos, CMS Imágenes, Copy Oficial, Testimonios y la base de eventos (esta con debounce, abajo). Si `Métricas oficiales` dispara rebuild: **Sin verificar** (depende de la suscripción en Notion, no del código del Worker). Lo que sí aplica: editar una métrica en Notion no actualiza `metrics.json`; hay que sincronizarlo y hacer push.
+La suscripción de webhooks de Notion es **por integración**. Hoy dispara rebuild con cambios en SSOT casos, CMS Imágenes, Copy Oficial, Testimonios y la base de eventos (esta con debounce, abajo). Si `Métricas oficiales` dispara rebuild: **Sin verificar** (depende de la suscripción en Notion, no del código del Worker). Lo que sí aplica: el siguiente build por cualquier causa publica la métrica editada. El espejo `metrics.json` no se actualiza solo; se sincroniza a mano y requiere push.
 
 ### Debounce de la base de eventos
 

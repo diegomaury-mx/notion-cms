@@ -6,7 +6,7 @@ Este repo es una **vitrina de arquitectura**: documentación + extractos de cód
 
 Los archivos de [`reference-code/`](reference-code/) son **artefactos generados**: se regeneran con `npm run sync:notion-cms` desde `newlandingpage` y no se editan a mano aquí. El commit y los hashes exactos viven en [`reference-code/MANIFEST.json`](reference-code/MANIFEST.json). Automatizar esa sincronización (GitHub Action que abra PR) es un paso futuro opcional, no implementado.
 
-- **Snapshot anclado a:** `newlandingpage@9d989b5` (2026-12-26)
+- **Snapshot anclado a:** `newlandingpage@a698a93` (2026-12-27)
 - **Fuente viva del código:** repo privado `diegomaury-mx/newlandingpage` (`src/services/`, `src/content.config.ts`)
 - **Fuente viva del contenido:** workspace de Notion de Diego Maury
 - **Sitio en producción:** https://diegomaury.mx · **auto-deploy:** Cloudflare Pages (Git integration, rama `master`)
@@ -31,11 +31,11 @@ flowchart LR
     IC[Cache de imágenes<br/>notionImageCache.ts → WebP]
     T[Almacén de traducciones<br/>translationCache.ts → EN, solo lectura]
     Z[Validación Zod + guardrails<br/>content.config.ts]
-    G[Gate de métricas<br/>verify-metrics.cjs]
+    G[Gate de contenido público<br/>verify-public-content.cjs]
   end
 
   subgraph Out["Salida"]
-    H[HTML estático /es + /en<br/>+ sitemap + llms.txt]
+    H[HTML estático ES + /en<br/>+ sitemap]
     CF[Cloudflare Pages<br/>diegomaury.mx]
   end
 

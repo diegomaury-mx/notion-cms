@@ -106,9 +106,9 @@ Schema Zod mínimo: `{ title: z.string(), markdown: z.string() }`. El loader tra
 
 | Patrón de heading | Contenido | Consumidor |
 |---|---|---|
-| `# S1 · …` … `# S8 · …` | secciones del home (Hero, Quién soy, Problema, Evidencia, Cómo trabajo, Sistemas propios, Testimonios, Siguiente paso) | `src/pages/index.astro` |
+| `# S1 · …` … `# S8 · …` | secciones del home. `S7` no existe en el código | `src/pages/index.astro` |
 | `# SEO · …` | metadatos + `## Footer` embebido | `BaseLayout` / `Footer` |
-| `# P1 · …` … `# P5 · …` | copy narrativo de `/portfolio` (hero, transiciones, CTA de cierre) | `src/pages/portfolio.astro` |
+| `# P1 · …`, `# P2 · …`, `# P5 · …` | copy narrativo de `/portfolio` (hero, transición, CTA de cierre). `P3` y `P4` no se leen | `src/pages/portfolio.astro` |
 
 **Reglas:**
 
@@ -116,7 +116,7 @@ Schema Zod mínimo: `{ title: z.string(), markdown: z.string() }`. El loader tra
 - El parser descarta cualquier clave `S<n>` duplicada y se queda con la **primera** aparición (Versión Actual va antes que las páginas archivadas "Obsoleto · …").
 - `fetchBlockChildren` **no desciende a `child_page`/`child_database`** — sin este corte, las páginas hermanas archivadas (mismos códigos S1–S8) pisaban el copy vigente.
 - Sin estado `Draft`/`Publicado`: es un documento vivo de una sola versión. Todo `siteCopy` se considera siempre publicable.
-- **El copy nunca lleva una cifra literal.** Referencia el `slug` de una métrica; el build resuelve valor + calificador. Sin esa indirección, cada edición de copy podía pisar una cifra ya corregida.
+- **Una cifra escrita en el copy se publica tal cual.** El build no la resuelve contra `metrics` ni la valida: hay que cotejarla a mano. Solo la franja "Por los números" de `/portfolio` lee valor y calificador por `slug`.
 
 ---
 
@@ -193,5 +193,8 @@ Schema Zod mínimo: `{ title: z.string(), markdown: z.string() }`. El loader tra
 El build de Astro **falla en frío** (el sitio LIVE anterior permanece activo) si:
 
 - una ficha con `draft = false` y `layer = "Insignia"` no tiene `anchorMetric` + `evidenceUrl`,
-- `siteCopy` referencia un slug de métrica que no existe o cuyo `buildable` es `false`,
-- cualquier dato viola su schema Zod (`parseData` lanza).
+- cualquier dato viola su schema Zod (`parseData` lanza),
+- falta `NOTION_TOKEN` en producción,
+- `verify-public-content.cjs` encuentra una nota interna o una cifra retirada en `dist/` ([05](05-build-gates.md)).
+
+Una métrica que no existe o cuyo `buildable` es `false` no rompe el build: su cifra no se muestra.

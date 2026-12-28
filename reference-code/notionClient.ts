@@ -21,10 +21,10 @@ import type {
 import { readEnvVar } from "../utils/env.ts";
 
 /**
- * IDs de las 3 fuentes editoriales canonicas del CMS.
- * Fuente: `docs/platform/notion-astro-contract.md` (verificado 2026-07-19).
- * - `cases` y `metrics` son data sources (se consultan con dataSources.query).
- * - `siteCopy` es una pagina singleton (se recupera pagina + bloques).
+ * IDs de las 7 fuentes del CMS.
+ * Contrato: `docs/platform/notion-astro-contract.md`.
+ * - `siteCopy` y `reservaCopy` son paginas singleton (pagina + bloques).
+ * - El resto son data sources (se consultan con dataSources.query).
  */
 export const NOTION_SOURCES = {
   cases: "88257bc9-e575-45e8-90df-f851f96e92f2",
@@ -60,7 +60,7 @@ function getNotionToken(): string {
   if (!token) {
     throw new Error(
       "[notionClient] Falta NOTION_TOKEN. Define la variable de entorno antes del build " +
-        "(local: archivo .env en la raiz; CI: secret NOTION_TOKEN en GitHub Actions). " +
+        "(local: archivo .env en la raiz; deploy: secret NOTION_TOKEN en Cloudflare Pages). " +
         "La integracion es de solo lectura y su token lo administra Diego.",
     );
   }

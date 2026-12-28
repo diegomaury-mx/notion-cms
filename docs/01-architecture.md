@@ -42,10 +42,11 @@ flowchart TB
   subgraph ASTRO["Páginas Astro"]
     P1["/ · /portfolio · /portfolio/[slug]"]
     P2["/en/* (mismo contenido, campos raw.en)"]
-    P3["sitemap-index.xml · llms.txt"]
+    P3["/eventos · sitemap-index.xml · fichas .md"]
   end
 
   GATE["verify-metrics.cjs<br/><i>gate manual, pre-commit</i>"]
+  PUB["verify-public-content.cjs<br/><i>gate del build, sobre dist/</i>"]
 
   N1 & N2 & N3 & N4 & N5 & N6 --> NC --> LF --> MC --> BM
   LF --> IMG
@@ -53,7 +54,8 @@ flowchart TB
   MC --> ZOD --> P1 & P2 & P3
   IMG --> P1
   DPL --> P2
-  GATE -.->|exit 1 bloquea el commit| P1
+  GATE -.->|se exige exit 0 antes del commit| P1
+  P1 & P2 & P3 --> PUB
 ```
 
 ## Las colecciones
@@ -61,12 +63,14 @@ flowchart TB
 | Colección | Fuente Notion | Forma | Alimenta |
 |---|---|---|---|
 | `cases` | `SSOT - Portafolio Proyectos` (`88257bc9-…`) | data source, 27 fichas | `/portfolio`, `/portfolio/[slug]` y sus equivalentes `/en/*` |
-| `metrics` | `Métricas oficiales — Portafolio D` (`213ea2d0-…`) | data source, ~11 filas | resolución de cifras en casos y home, `llms.txt` |
-| `siteCopy` | `Copy Oficial · diegomaury.mx (SSOT)` (`d9ab8508-…`) | **página única**, no database | todo el texto de `/` (S1–S8) y bloques `P1–P5` de `/portfolio` |
+| `metrics` | `Métricas oficiales — Portafolio D` (`213ea2d0-…`) | data source, ~11 filas | franja "Por los números" de `/portfolio` y `/en/portfolio` |
+| `siteCopy` | `Copy Oficial · diegomaury.mx (SSOT)` (`d9ab8508-…`) | **página única**, no database | copy de `/` (S1–S6b y S8) y bloques `P1`, `P2` y `P5` de `/portfolio` |
 | `imageSlots` | `🖼️ CMS Imágenes — Portafolio D` (`8dda9726-…`) | data source | foto de Diego y cinturón de logos del home |
 | `testimonials` | `⭐ Testimonios Diego - Typedream` (`d2f2943f-…`) | data source | marquesina de testimonios (home ES/EN y `/portfolio`) |
 | `events` | `📆 Meetups y Eventos` (`7c2e4e81-…`) | data source, loader propio | `/eventos` y `/en/events` |
 | `reservaCopy` | `Reserva conmigo` (`3e70fe3c-…`) | página singleton | sin consumidor desde 2026-09-26 (`/reserva` es redirect); se sigue cargando |
+
+`llms.txt` y `llms-full.txt` no salen de ninguna colección: son archivos estáticos de `public/`, actualizados a mano.
 
 Detalle campo por campo: [02 · Contrato de datos](02-notion-data-contract.md).
 
@@ -101,7 +105,7 @@ El precio es la **latencia de publicación**: un cambio en Notion no se ve hasta
 
 | Secreto | Dónde vive | Para qué |
 |---|---|---|
-| `NOTION_TOKEN` | secret de Cloudflare Pages (`production` **y** `preview` por separado) + `.env` local + secret de GitHub para CI | integración de solo lectura de Notion |
+| `NOTION_TOKEN` | secret de Cloudflare Pages (`production` **y** `preview` por separado) + `.env` local | integración de solo lectura de Notion |
 | `NOTION_WEBHOOK_SECRET` | secret del Worker | validar la firma HMAC del webhook de Notion |
 | `DEPLOY_HOOK_URL` | secret del Worker | Deploy Hook de Cloudflare Pages que dispara el rebuild |
 

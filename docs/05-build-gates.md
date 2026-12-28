@@ -1,6 +1,6 @@
 # 05 · Gates de build
 
-El sistema tiene tres mecanismos que impiden publicar contenido no verificado. Los dos primeros corren dentro de `astro build`; el tercero es un verificador manual pre-commit.
+El sistema tiene cuatro mecanismos que impiden publicar contenido no verificado. Los dos primeros corren dentro de `astro build`; el tercero es un verificador manual pre-commit; el cuarto revisa la salida del build y lo bloquea.
 
 ## Gate 1 · Doble condición de publicación
 
@@ -14,7 +14,7 @@ Ambos son necesarios. `Estado publicación = Publicado` **no basta por sí solo*
 
 > Confusión real (2026-08-21): una ficha nueva con `Estado publicación = Publicado` no salía en `/portfolio` porque `Publicable` seguía sin marcar. Ante "publiqué X y no sale", verificar `Publicable` primero.
 
-Astro nunca expone una ficha con `draft = true` en rutas públicas, sitemap ni `llms.txt`.
+Astro nunca expone una ficha con `draft = true` en rutas públicas ni en el sitemap. `llms.txt` es estático y queda fuera de este gate.
 
 ## Gate 2 · Guardrail Insignia (`superRefine`)
 
@@ -56,6 +56,12 @@ Warnings (no bloquean): cifras en texto plano que no matchean ninguna métrica `
 
 `metrics.json` es un **espejo generado** desde Notion — no se edita a mano. SOP: sincronizar Notion → `metrics.json` → resolver placeholders `{{metrica:slug}}` → `verify-metrics.cjs` hasta exit 0 → commit.
 
+## Gate 4 · Contenido público (`verify-public-content.cjs`)
+
+`npm run build` ejecuta `astro build && node tools/verify-public-content.cjs`. Recorre los `.html`, `.md` y `llms*.txt` de `dist/`, en ES y EN, y busca una lista fija de patrones: cifras retiradas, notas internas y restos de plantilla. Un hallazgo tumba el build y el sitio anterior sigue vivo.
+
+Solo detecta los patrones de esa lista: una nota interna redactada de otra forma pasa sin aviso.
+
 ## Gate de token (no es validación de contenido, pero aborta el build)
 
 Sin `NOTION_TOKEN` en un build de producción (`import.meta.env.PROD`), cada loader lanza inmediatamente:
@@ -68,5 +74,6 @@ Es deliberado: nunca se publica un sitio vacío. En dev sin token, la colección
 
 ## Lo que estos gates NO cubren
 
+- Una cifra editada en la base de Métricas: `/portfolio` la lee directo de Notion, no de `metrics.json`. El siguiente build la publica sin pasar por `verify-metrics.cjs` si la métrica es `buildable` y su slug está en la lista de la franja.
 - La versión **EN** de las métricas: `verify-metrics.cjs` no valida que la traducción del `mandatoryQualifier` preservó el calificador (`i18n save` solo comprueba cifras). Riesgo aceptado (2026-08-17).
 - Un bloque nativo `ai_block` de Notion en el body de cualquier ficha rompe **todos** los rebuilds con `Block type ai_block is not supported via the API for your bot type`. No hay gate que lo prevenga; ver [07 · Runbook](07-runbook.md).
